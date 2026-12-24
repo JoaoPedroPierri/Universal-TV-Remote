@@ -1082,12 +1082,6 @@ class TVRequestHandler(BaseHTTPRequestHandler):
                     STATE.tv.volume_down()
                 self._send_json({"ok": True})
                 return
-	    
-	    if route == "/api/tv/brightness":
-               val = int(body.get("value", body.get("brightness", 50)))
-               STATE.tv.set_brightness(val)
-               self._send_json({"ok": True, "brightness": val})
-               return
 
             if route == "/api/tv/mute":
                 STATE.tv.set_mute(bool(body.get("mute", True)))
