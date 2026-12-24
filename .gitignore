@@ -1,0 +1,19 @@
+# Configuração local e chaves de emparelhamento (NUNCA enviar para o GitHub!)
+tv_config.json
+
+# Ficheiros de mídia pessoais
+media/*
+!media/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Ambiente / Sistema
+.env
+.DS_Store
+Thumbs.db
+*.log
