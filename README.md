@@ -55,8 +55,23 @@ Servidor local em **Python puro** (sem dependências externas / sem `pip install
 - O ficheiro `tv_config.json` é gerado localmente e guarda chaves de emparelhamento (`client_key`, `token`), passwords/PSK e os IPs/MACs da sua rede.
 - Ele já está incluído no `.gitignore` — **nunca faça commit de `tv_config.json`** nem de ficheiros pessoais da pasta `media/`.
 
-## Limitação conhecida
-A API oficial de controlo por rede das TVs (como LG webOS SSAP) **não transmite a tela da TV para o PC** ao vivo (devido a DRM/HDCP). O envio de mídia funciona no sentido **PC/telemóvel → TV** via DLNA.
+## 📸 Capturas de Ecrã
+
+<p align="center">
+  <img src="screenshots/5.png" width="700" alt="Interface Desktop" />
+</p>
+<p align="center">
+  <img src="screenshots/4.png" width="700" alt="Interface Desktop" />
+</p>
+<p align="center">
+  <img src="screenshots/3.png" width="700" alt="Interface Desktop" />
+</p>
+<p align="center">
+  <img src="screenshots/2.png" width="700" alt="Interface Desktop" />
+</p>
+<p align="center">
+  <img src="screenshots/1.png" width="700" alt="Interface Desktop" />
+</p>
 
 ## Licença
 MIT
