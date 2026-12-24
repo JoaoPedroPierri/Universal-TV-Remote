@@ -51,13 +51,7 @@ Servidor local em **Python puro** (sem dependências externas / sem `pip install
 └── static/                 # Interface web + PWA (HTML, CSS, JS, manifest, sw, ícones)
 ```
 
-## Segurança e privacidade
-- O ficheiro `tv_config.json` é gerado localmente e guarda chaves de emparelhamento (`client_key`, `token`), passwords/PSK e os IPs/MACs da sua rede.
-- Ele já está incluído no `.gitignore` — **nunca faça commit de `tv_config.json`** nem de ficheiros pessoais da pasta `media/`.
-
-## 📸 Capturas de Ecrã
-
-## 📸 Capturas de Ecrã
+## 📸 Computador
 
 <p align="center">
   <img src="5.png" width="700" alt="Interface Desktop" />
@@ -74,6 +68,11 @@ Servidor local em **Python puro** (sem dependências externas / sem `pip install
 <p align="center">
   <img src="1.png" width="700" alt="Interface Desktop" />
 </p>
+
+## 📸 Telemóvel 
+
+https://github.com/user-attachments/assets/683efdc1-bac4-4b61-b785-c4f4e9440ee4
+
 
 ## Licença
 MIT
