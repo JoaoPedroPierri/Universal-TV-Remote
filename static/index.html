@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#e11d48" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TV Remote" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <title>Controlo TV Universal — IP &amp; Mídia</title>
+  <link rel="preload" href="/style.css" as="style" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .theme-card .theme-swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .theme-swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .theme-swatch:hover { transform: scale(1.12); }
+    .theme-swatch.active {
+      border-color: #fff;
+      box-shadow: 0 0 0 2px var(--accent, #e11d48);
+    }
+    .theme-custom-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .theme-custom-wrap input[type="color"] {
+      width: 42px;
+      height: 32px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+    /* Apply chosen accent color across primary UI elements */
+    .btn-primary,
+    .tab.active,
+    .seg-btn.active,
+    .filter-chip.active,
+    .profile-chip.active,
+    .dlna-bar-fill,
+    .progress-fill,
+    .dpad-btn.ok {
+      background: var(--accent, #e11d48) !important;
+      border-color: var(--accent, #e11d48) !important;
+    }
+    .logo-dot.online {
+      background: var(--accent, #e11d48) !important;
+      box-shadow: 0 0 8px var(--accent, #e11d48) !important;
+    }
+    input[type="range"] {
+      accent-color: var(--accent, #e11d48);
+    }
+    .tab-ico { display: inline-flex; align-items: center; justify-content: center; }
+    .tab-ico svg { width: 18px; height: 18px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div id="statusDot" class="logo-dot"></div>
+        <div>
+          <h1 id="tvTitle">Minha TV</h1>
+          <div class="subtitle">
+            <span id="tvIpLabel" class="mono">192.168.1.x</span>
+            <span id="tvProtoLabel" class="proto-chip">Auto</span>
+            <span id="statusBadge" class="badge badge-off">Desligado</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <select id="langSelect" class="lang-select" aria-label="Idioma">
+          <option value="pt">🇵🇹 PT</option>
+          <option value="en">🇬🇧 EN</option>
+          <option value="es">🇪🇸 ES</option>
+        </select>
+        <button id="btnInstallApp" class="btn btn-ghost hidden" title="Instalar como app" data-i18n="btn_install">📲 Instalar</button>
+        <button id="btnConnect" class="btn btn-primary" title="Ligar e emparelhar com a TV" data-i18n="btn_connect">Ligar</button>
+        <button id="btnWake" class="btn btn-ghost" title="Enviar Wake-on-LAN">WoL</button>
+        <button id="btnPowerOff" class="btn btn-danger" title="Desligar a TV">⏻</button>
+      </div>
+    </header>
+
+    <!-- QUICK ADD BY IP + SAVED TV PROFILES -->
+    <section class="card quick-ip-card">
+      <div class="quick-ip-row">
+        <input id="quickIpInput" class="input" type="text" inputmode="decimal" placeholder="Adicionar TV por IP (ex.: 192.168.1.120)" data-i18n-placeholder="ph_quick_ip" />
+        <button id="btnQuickDetect" class="btn btn-primary" data-i18n="btn_detect_connect">Detetar &amp; Ligar</button>
+      </div>
+      <div id="detectResult" class="detect-note hidden"></div>
+      <div id="profilesBar" class="profiles-bar"></div>
+    </section>
+
+    <div id="pairingBanner" class="banner hidden">
+      <span data-i18n-html="pairing_banner"><strong>Confirme na TV:</strong> apareceu um pedido no ecrã. Clique em <em>Sim / Permitir</em> e aguarde alguns segundos.</span>
+      <button id="btnRetryStatus" class="btn btn-sm" data-i18n="btn_verify">Verificar</button>
+    </div>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="remote"><span class="tab-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg></span><span data-i18n="tab_remote">Controlo</span></button>
+      <button class="tab" data-tab="media"><span class="tab-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></span><span data-i18n="tab_media">Mídia</span></button>
+      <button class="tab" data-tab="apps"><span class="tab-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></svg></span><span data-i18n="tab_apps">Apps</span></button>
+      <button class="tab" data-tab="settings"><span class="tab-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09c-.658.003-1.25.396-1.51 1z"/></svg></span><span data-i18n="tab_config">Config</span></button>
+    </nav>
+
+    <main>
+      <!-- TAB: REMOTE -->
+      <section id="tab-remote" class="panel active">
+        <div class="remote-grid">
+          <div class="card dpad-card">
+            <div class="card-title-row full-w">
+              <span class="card-title" data-i18n="title_nav">Navegação</span>
+              <div class="seg-toggle">
+                <button id="modeDpad" class="seg-btn active" type="button">D-Pad</button>
+                <button id="modePad" class="seg-btn" type="button">Touchpad</button>
+              </div>
+            </div>
+
+            <div class="quick-row">
+              <button class="btn-pill" data-btn="HOME">Home</button>
+              <button class="btn-pill" data-btn="MENU">Menu</button>
+              <button class="btn-pill" data-btn="INFO">Info</button>
+            </div>
+
+            <div id="dpadBox" class="dpad">
+              <button class="dpad-btn up" data-btn="UP" aria-label="Cima">▲</button>
+              <button class="dpad-btn left" data-btn="LEFT" aria-label="Esquerda">◀</button>
+              <button class="dpad-btn ok" data-btn="ENTER" aria-label="OK">OK</button>
+              <button class="dpad-btn right" data-btn="RIGHT" aria-label="Direita">▶</button>
+              <button class="dpad-btn down" data-btn="DOWN" aria-label="Baixo">▼</button>
+            </div>
+
+            <div id="touchpadBox" class="touchpad hidden" aria-label="Touchpad LG Magic Remote">
+              <span class="touchpad-hint" data-i18n-html="touchpad_hint">Deslize para mover o cursor<br/>Toque para clicar</span>
+            </div>
+
+            <div class="quick-row">
+              <button class="btn-pill" data-btn="BACK" data-i18n="btn_back">↩ Voltar</button>
+              <button class="btn-pill" data-btn="EXIT" data-i18n="btn_exit">Sair</button>
+              <button class="btn-pill" data-btn="LIST" data-i18n="btn_channels">Canais</button>
+            </div>
+
+            <div class="shortcut-hint" data-i18n-html="shortcut_hint">
+              Teclado: <kbd>↑↓←→</kbd> · <kbd>Enter</kbd> OK · <kbd>Esc</kbd> Voltar · <kbd>M</kbd> Mudo · <kbd>+/−</kbd> Vol · <kbd>Espaço</kbd> Play/Pause
+            </div>
+          </div>
+
+          <div class="right-col">
+            <div class="card">
+              <div class="card-title-row">
+                <span class="card-title" data-i18n="title_vol_ch">Volume &amp; Canal</span>
+                <span id="volumeValue" class="mono vol-badge">—</span>
+              </div>
+              <div class="slider-row">
+                <button class="btn-icon" id="btnVolDown" title="Diminuir volume">−</button>
+                <input id="volumeSlider" type="range" min="0" max="100" value="15" />
+                <button class="btn-icon" id="btnVolUp" title="Aumentar volume">+</button>
+              </div>
+              <div class="controls-row">
+                <button id="btnMute" class="btn btn-ghost flex-1" data-i18n="btn_mute">🔇 Mudo</button>
+                <button class="btn btn-ghost" data-btn="CHANNELDOWN">CH −</button>
+                <button class="btn btn-ghost" data-btn="CHANNELUP">CH +</button>
+              </div>
+            </div>
+
+<div class="card">
+              <div class="card-title" data-i18n="title_playback">Reprodução</div>
+              <div class="media-keys">
+                <button class="btn-icon" data-media="rewind" title="Retroceder">⏮</button>
+                <button class="btn-icon" data-media="play" title="Reproduzir">▶</button>
+                <button class="btn-icon" data-media="pause" title="Pausar">⏸</button>
+                <button class="btn-icon" data-media="stop" title="Parar">⏹</button>
+                <button class="btn-icon" data-media="fastForward" title="Avançar">⏭</button>
+              </div>
+              <div class="color-keys">
+                <button class="color-btn red" data-btn="RED" title="Vermelho"></button>
+                <button class="color-btn green" data-btn="GREEN" title="Verde"></button>
+                <button class="color-btn yellow" data-btn="YELLOW" title="Amarelo"></button>
+                <button class="color-btn blue" data-btn="BLUE" title="Azul"></button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title" data-i18n="title_numpad">Teclado Numérico</div>
+              <div class="numpad">
+                <button class="num-btn" data-btn="1">1</button>
+                <button class="num-btn" data-btn="2">2</button>
+                <button class="num-btn" data-btn="3">3</button>
+                <button class="num-btn" data-btn="4">4</button>
+                <button class="num-btn" data-btn="5">5</button>
+                <button class="num-btn" data-btn="6">6</button>
+                <button class="num-btn" data-btn="7">7</button>
+                <button class="num-btn" data-btn="8">8</button>
+                <button class="num-btn" data-btn="9">9</button>
+                <button class="num-btn subtle" data-btn="CC">CC</button>
+                <button class="num-btn" data-btn="0">0</button>
+                <button class="num-btn subtle" data-btn="DASH">–</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: MEDIA / DLNA -->
+      <section id="tab-media" class="panel">
+        <div class="card">
+          <div class="card-title-row">
+            <span class="card-title" data-i18n="title_dlna_player">Reprodutor DLNA da TV</span>
+            <span id="dlnaStateBadge" class="badge badge-off">PARADO</span>
+          </div>
+          <div class="dlna-now">
+            <div id="dlnaNowTitle" class="dlna-title" data-i18n="dlna_no_media">Nenhuma mídia enviada</div>
+            <div id="dlnaTime" class="mono muted">0:00:00 / 0:00:00</div>
+          </div>
+          <div class="dlna-bar">
+            <div id="dlnaBarFill" class="dlna-bar-fill"></div>
+          </div>
+          <div class="controls-row wrap">
+            <button class="btn btn-primary" data-dlna="play">▶ Play</button>
+            <button class="btn btn-ghost" data-dlna="pause">⏸ Pause</button>
+            <button class="btn btn-danger" data-dlna="stop">⏹ Stop</button>
+            <div class="seek-group">
+              <input id="seekInput" type="text" placeholder="00:01:30" class="input input-sm" />
+              <button id="btnSeek" class="btn btn-ghost" data-i18n="btn_seek">Ir para</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" data-i18n="title_upload">Enviar ficheiro do PC ou telemóvel para a TV</div>
+          <div id="dropzone" class="dropzone">
+            <input id="fileInput" type="file" accept="video/*,audio/*,image/*,.mkv,.avi,.ts,.flac" hidden />
+            <p class="drop-title" data-i18n="drop_title">Arraste um vídeo, música ou foto para aqui</p>
+            <p class="muted" data-i18n="drop_sub">ou toque para escolher (MP4, MKV, WEBM, MP3, FLAC, JPG, PNG...)</p>
+            <button id="btnPickFile" class="btn btn-primary" type="button" data-i18n="btn_pick_file">Escolher ficheiro</button>
+          </div>
+          <div id="uploadProgressWrap" class="progress-wrap hidden">
+            <div class="progress-bar"><div id="uploadProgressFill" class="progress-fill"></div></div>
+            <span id="uploadProgressText" class="mono">0%</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" data-i18n="title_cast_url">Transmitir URL direto (vídeo, áudio ou imagem)</div>
+          <div class="inline-form">
+            <input id="castUrlInput" class="input" type="url" placeholder="https://exemplo.com/video.mp4" />
+            <input id="castTitleInput" class="input input-title" type="text" placeholder="Título (opcional)" data-i18n-placeholder="ph_title_opt" />
+            <button id="btnCastUrl" class="btn btn-primary" data-i18n="btn_cast">Transmitir</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" data-i18n="title_yt_dl">Baixar para a Biblioteca (yt-dlp → media/)</div>
+          <div class="inline-form">
+            <input id="ytUrlInput" class="input" type="url" placeholder="https://www.youtube.com/watch?v=..." />
+            <button id="btnDlVideo" class="btn btn-primary" data-i18n="btn_dl_video">⬇ Vídeo (.mp4)</button>
+            <button id="btnDlAudio" class="btn btn-ghost" data-i18n="btn_dl_audio">♪ Áudio (.mp3)</button>
+          </div>
+        </div>
+
+
+        <div class="card" id="localFolderCard">
+          <div class="card-title-row wrap-gap">
+            <span class="card-title">Pasta Local do Dispositivo</span>
+            <span id="localFolderBadge" class="badge badge-off">Não selecionada</span>
+          </div>
+          <p class="muted" style="margin:0 0 10px;">Guarde e aceda a ficheiros diretamente numa pasta do seu dispositivo (Chrome/Edge no PC e Android compatível).</p>
+          <div class="inline-form">
+            <button id="btnPickLocalDir" class="btn btn-primary" type="button">Escolher pasta local</button>
+            <button id="btnClearLocalDir" class="btn btn-ghost hidden" type="button">Remover pasta</button>
+          </div>
+          <div id="localDirFiles" class="media-list" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title-row wrap-gap">
+            <span class="card-title"><span data-i18n="title_library">Biblioteca Local</span> (<span id="mediaDirLabel" class="mono muted">media/</span>)</span>
+            <div class="filter-row">
+              <button class="filter-chip active" data-filter="all" data-i18n="flt_all">Todos</button>
+              <button class="filter-chip" data-filter="video" data-i18n="flt_video">Vídeos</button>
+              <button class="filter-chip" data-filter="audio" data-i18n="flt_audio">Áudio</button>
+              <button class="filter-chip" data-filter="image" data-i18n="flt_image">Fotos</button>
+              <button id="btnRefreshMedia" class="btn btn-ghost btn-sm">↻</button>
+            </div>
+          </div>
+          <div id="mediaList" class="media-list">
+            <p class="muted" data-i18n="media_empty">Ainda não existem ficheiros na pasta local.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: APPS & INPUTS -->
+      <section id="tab-apps" class="panel">
+        <div class="card">
+          <div class="card-title" data-i18n="title_browser">Abrir página no navegador da TV</div>
+          <div class="inline-form">
+            <input id="browserUrlInput" class="input" type="url" placeholder="https://youtube.com" />
+            <button id="btnOpenBrowser" class="btn btn-primary" data-i18n="btn_open_tv">Abrir na TV</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title-row">
+            <span class="card-title" data-i18n="title_inputs">Entradas (HDMI / TV)</span>
+            <button id="btnLoadInputs" class="btn btn-ghost btn-sm" data-i18n="btn_load">Carregar</button>
+          </div>
+          <div id="inputsList" class="chips-grid">
+            <p class="muted" data-i18n="inputs_hint">Toque em Carregar para listar as entradas da TV ativa.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title-row">
+            <span class="card-title" data-i18n="title_apps">Aplicações instaladas</span>
+            <button id="btnLoadApps" class="btn btn-ghost btn-sm" data-i18n="btn_load">Carregar</button>
+          </div>
+          <div id="appsGrid" class="apps-grid">
+            <p class="muted" data-i18n="apps_hint">Toque em Carregar para listar as apps (LG, Samsung, Roku).</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: TEXT & SETTINGS -->
+      <section id="tab-settings" class="panel">
+        <div class="card">
+          <div class="card-title" data-i18n="title_text">Enviar texto para a TV (pesquisas / teclado)</div>
+          <div class="inline-form">
+            <input id="tvTextInput" class="input" type="text" placeholder="Escreva o texto para enviar..." data-i18n-placeholder="ph_send_text" />
+            <button id="btnSendText" class="btn btn-primary" data-i18n="btn_send">Enviar</button>
+            <button id="btnSendEnter" class="btn btn-ghost">Enter</button>
+            <button id="btnSendDelete" class="btn btn-ghost">⌫</button>
+          </div>
+        </div>
+
+        <div class="card" id="toastCard">
+          <div class="card-title" data-i18n="title_toast">Mostrar notificação no ecrã (LG webOS)</div>
+          <div class="inline-form">
+            <input id="toastMsgInput" class="input" type="text" placeholder="Ex.: Jantar pronto!" data-i18n-placeholder="ph_toast" />
+            <button id="btnSendToast" class="btn btn-primary" data-i18n="btn_show_tv">Mostrar na TV</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" data-i18n="title_cleanup">Limpeza automática da pasta media/</div>
+          <div class="inline-form">
+            <input id="cleanupDaysInput" class="input input-sm" type="number" min="1" value="7" />
+            <span class="muted" style="align-self:center;" data-i18n="lbl_cleanup_days">dias ou mais antigos</span>
+            <button id="btnRunCleanup" class="btn btn-danger" data-i18n="btn_cleanup">Limpar agora</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title-row">
+            <span class="card-title" data-i18n="title_cfg">Configuração da TV ativa</span>
+            <button id="btnDiscover" class="btn btn-ghost btn-sm" data-i18n="btn_discover">Procurar na rede</button>
+          </div>
+          <div id="discoverResults" class="discover-list hidden"></div>
+          <div class="form-grid">
+            <label>
+              <span data-i18n="lbl_ip">IP da TV</span>
+              <input id="cfgIp" class="input" type="text" />
+            </label>
+            <label>
+              <span data-i18n="lbl_proto">Protocolo</span>
+              <select id="cfgProtocol" class="input">
+                <option value="lg_webos">LG webOS</option>
+                <option value="lg_netcast">LG NetCast (pré-webOS)</option>
+                <option value="sharp_aquos">Sharp AQUOS (TCP 10002)</option>
+                <option value="samsung_tizen">Samsung Smart TV (Tizen)</option>
+                <option value="samsung_legacy">Samsung Antiga (55000)</option>
+                <option value="roku">Roku TV (ECP 8060)</option>
+                <option value="philips">Philips JointSpace (1925)</option>
+                <option value="sony_bravia">Sony Bravia (IRCC)</option>
+                <option value="dlna_only">Apenas DLNA</option>
+              </select>
+            </label>
+            <label>
+              <span data-i18n="lbl_name">Nome</span>
+              <input id="cfgName" class="input" type="text" />
+            </label>
+            <label>
+              <span>MAC (Wake-on-LAN)</span>
+              <input id="cfgMac" class="input" type="text" />
+            </label>
+            <label>
+              <span>URL DLNA (DMR)</span>
+              <input id="cfgDlna" class="input" type="text" placeholder="http://192.168.1.x:1328/" />
+            </label>
+            <label>
+              <span data-i18n="lbl_user">Utilizador (Sharp, opcional)</span>
+              <input id="cfgUser" class="input" type="text" placeholder="admin" />
+            </label>
+            <label>
+              <span data-i18n="lbl_pass">Password / Sony PSK (opcional)</span>
+              <input id="cfgPass" class="input" type="password" placeholder="manter atual" />
+            </label>
+          </div>
+          <div class="controls-row wrap">
+            <button id="btnSaveConfig" class="btn btn-primary" data-i18n="btn_save">Guardar</button>
+            <span id="lanInfo" class="muted mono"></span>
+          </div>
+        </div>
+
+
+        <div class="card theme-card">
+          <div class="card-title-row">
+            <span class="card-title" data-i18n="title_theme">Cor do Tema</span>
+            <span id="themeColorLabel" class="mono muted">#e11d48</span>
+          </div>
+          <div class="theme-swatches" id="themeSwatches">
+            <button type="button" class="theme-swatch" data-color="#e11d48" style="background:#e11d48" title="Carmim"></button>
+            <button type="button" class="theme-swatch" data-color="#ef4444" style="background:#ef4444" title="Vermelho"></button>
+            <button type="button" class="theme-swatch" data-color="#f97316" style="background:#f97316" title="Laranja"></button>
+            <button type="button" class="theme-swatch" data-color="#f59e0b" style="background:#f59e0b" title="Âmbar"></button>
+            <button type="button" class="theme-swatch" data-color="#eab308" style="background:#eab308" title="Amarelo"></button>
+            <button type="button" class="theme-swatch" data-color="#84cc16" style="background:#84cc16" title="Lima"></button>
+            <button type="button" class="theme-swatch" data-color="#22c55e" style="background:#22c55e" title="Verde"></button>
+            <button type="button" class="theme-swatch" data-color="#10b981" style="background:#10b981" title="Esmeralda"></button>
+            <button type="button" class="theme-swatch" data-color="#14b8a6" style="background:#14b8a6" title="Turquesa"></button>
+            <button type="button" class="theme-swatch" data-color="#06b6d4" style="background:#06b6d4" title="Ciano"></button>
+            <button type="button" class="theme-swatch" data-color="#0ea5e9" style="background:#0ea5e9" title="Azul Céu"></button>
+            <button type="button" class="theme-swatch" data-color="#3b82f6" style="background:#3b82f6" title="Azul"></button>
+            <button type="button" class="theme-swatch" data-color="#6366f1" style="background:#6366f1" title="Índigo"></button>
+            <button type="button" class="theme-swatch" data-color="#8b5cf6" style="background:#8b5cf6" title="Violeta"></button>
+            <button type="button" class="theme-swatch" data-color="#a855f7" style="background:#a855f7" title="Roxo"></button>
+            <button type="button" class="theme-swatch" data-color="#d946ef" style="background:#d946ef" title="Fúcsia"></button>
+            <button type="button" class="theme-swatch" data-color="#ec4899" style="background:#ec4899" title="Rosa"></button>
+            <button type="button" class="theme-swatch" data-color="#64748b" style="background:#64748b" title="Ardósia"></button>
+          </div>
+          <div class="theme-custom-wrap">
+            <input id="customColorPicker" type="color" value="#e11d48" aria-label="Escolher cor personalizada" />
+            <span class="muted" data-i18n="lbl_custom_color">Cor personalizada</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title-row">
+            <span class="card-title" data-i18n="title_health">App no telemóvel &amp; Estado do Servidor</span>
+            <span id="healthBadge" class="badge badge-on">v3.0</span>
+          </div>
+          <div class="inline-form" style="margin-bottom: 10px;">
+            <input id="mobileUrlHint" class="input mono" type="text" readonly value="http://IP-DO-PC:8765" />
+            <button id="btnCopyMobileUrl" class="btn btn-ghost" data-i18n="btn_copy_link">Copiar link</button>
+          </div>
+          <p class="muted" style="margin:0 0 10px;" data-i18n-html="pwa_hint">
+            • <strong>Android (Chrome):</strong> toque em <em>Instalar</em> no topo (ou menu ⋮ → <em>Adicionar ao ecrã inicial</em>).<br/>
+            • <strong>iPhone (Safari):</strong> toque em Partilhar → <em>Adicionar ao ecrã principal</em>.
+          </p>
+          <div id="healthStats" class="health-grid muted mono">A verificar servidor...</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
