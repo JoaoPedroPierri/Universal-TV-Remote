@@ -173,6 +173,25 @@ def format_hms(seconds: int) -> str:
     return f"{h:02d}:{m:02d}:{s:02d}"
 
 
+
+def find_ip_by_mac(target_mac: str) -> str | None:
+    """Procura o IP atual de uma TV pelo endereço MAC na tabela ARP local (Windows/Linux)."""
+    if not target_mac:
+        return None
+    norm = target_mac.strip().lower().replace("-", ":")
+    try:
+        out = subprocess.check_output("arp -a", shell=True, text=True, timeout=2)
+        for line in out.splitlines():
+            line_norm = line.lower().replace("-", ":")
+            if norm in line_norm:
+                m = re.search(r"(\d{1,3}(?:\.\d{1,3}){3})", line)
+                if m:
+                    return m.group(1)
+    except Exception:
+        pass
+    return None
+
+
 def check_tv_reachable(ip: str, dlna_url: str = "", timeout: float = 1.2) -> bool:
     if not ip:
         return False
@@ -507,6 +526,7 @@ class AppState:
                 "brand": p.get("brand", ""),
                 "protocol": p.get("protocol", "unknown"),
                 "dlna_url": p.get("dlna_url", ""),
+                "dlna_only": bool(p.get("dlna_url")) and p.get("protocol", "unknown") in ("unknown", "dlna_only"),
                 "username": p.get("username", ""),
                 "has_password": bool(p.get("password")),
                 "paired": bool(p.get("client_key") or p.get("token")),
@@ -709,8 +729,15 @@ class TVRequestHandler(BaseHTTPRequestHandler):
 
         if route == "/api/tv/ping":
             ip = STATE.active_profile.get("ip", "")
+            mac = STATE.active_profile.get("mac", "")
             dlna_url = STATE.active_profile.get("dlna_url", "")
             reachable = check_tv_reachable(ip, dlna_url)
+            if not reachable and mac:
+                new_ip = find_ip_by_mac(mac)
+                if new_ip and new_ip != ip:
+                    STATE.update_active_config({"ip": new_ip})
+                    ip = new_ip
+                    reachable = check_tv_reachable(ip, dlna_url)
             self._send_json({"ok": True, "ip": ip, "reachable": reachable})
             return
 
