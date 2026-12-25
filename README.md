@@ -1,78 +1,67 @@
-# Controlo TV Universal (IP + DLNA + PWA)
-
-Servidor local em **Python puro** (sem dependências externas / sem `pip install`) para controlar várias TVs na rede local apenas indicando o **IP**, enviar mídia do PC/telemóvel para a TV via **DLNA**, e instalar a interface como **app no telemóvel (PWA)**.
-
-## Funcionalidades
-- **Deteção automática por IP:** digite o IP da TV e clique em **Detetar & Ligar**. Suporta:
-  - **LG webOS** (`wss://:3001` / `ws://:3000` — SSAP + pointer socket + toast + apps + entradas)
-  - **Sharp AQUOS** (`TCP :10002` — *AQUOS IP Control*, com suporte opcional a login)
-  - **Samsung Smart TV (Tizen)** (`wss://:8002` / `ws://:8001`) e **Samsung antiga** (`:55000`)
-  - **Roku TV** (`HTTP :8060` — ECP, sem emparelhamento)
-  - **Philips JointSpace** (`HTTP :1925`)
-  - **Sony Bravia** (JSON-RPC + IRCC, com suporte a `X-Auth-PSK`)
-  - **Android TV / Google TV** (deteção nas portas `6466`/`6467`)
-- **Perfis de várias TVs:** guarde e alterne entre as TVs da casa num clique.
-- **Envio de mídia (PC/telemóvel → TV via DLNA):**
-  - Upload por drag-and-drop para `media/`.
-  - Streaming HTTP com suporte a `Range` (`206 Partial Content`) para avançar/retroceder vídeos.
-  - Envio de URLs diretos e controlos Play / Pause / Stop / Seek (`HH:MM:SS`).
-- **Controlo refinado (v2.0):**
-  - **Touchpad Magic Remote** (LG webOS): deslize para mover o cursor na TV e toque para clicar.
-  - **Atalhos de teclado no PC:** setas (`↑↓←→`), `Enter` (OK), `Esc`/`Backspace` (Voltar), `M` (Mudo), `+/−` (Volume), `Espaço` (Play/Pause).
-  - **Filtros de mídia** (`Todos`, `Vídeos`, `Áudio`, `Fotos`) e **barra de progresso DLNA** ao vivo.
-  - **Endpoint de diagnóstico** `GET /api/health` e argumentos CLI (`--host`, `--port`, `--quiet`).
-- **App para telemóvel (PWA):** ícones próprios, modo ecrã inteiro (`standalone`), barra inferior mobile e vibração háptica nos botões.
-- **Wake-on-LAN:** ligar TVs compatíveis pela rede.
-
-## Requisitos
-- **Python 3.10+** (apenas biblioteca padrão — zero `pip install`).
-
-## Como executar
-1. *(Opcional)* Copie `tv_config.example.json` para `tv_config.json` (ou deixe o servidor criá-lo automaticamente ao iniciar).
-2. No Windows, dê duplo clique em `start.bat` — ou execute:
-   ```bash
+Universal TV Remote & DLNA Media Server (v3.0)
+Servidor local leve desenvolvido em Python (maioritariamente stdlib) com interface Web responsiva (PWA) para controlar Smart TVs na rede local via IP e transmitir conteúdo multimédia por DLNA.
+✨ Funcionalidades Principais
+Controlo Multi-Marca via IP: Suporte a LG webOS, LG NetCast, Samsung Tizen / Legacy, Roku (ECP), Philips JointSpace, Sony Bravia (IRCC) e Sharp AQUOS.
+Modo "Só DLNA" Automático: Quando uma TV é detetada apenas como Media Renderer (ex.: alguns modelos Sharp UHD), a interface oculta automaticamente o D-Pad e destaca os controlos suportados (Volume, Reprodução e Mídia).
+Auto-Reconexão por MAC (ARP): Se o router mudar o IP da TV via DHCP, o servidor procura automaticamente o novo IP pelo endereço MAC na tabela ARP local.
+Gestão Dinâmica de Perfis: Começa sem TV padrão — podes adicionar, detetar, alternar e remover TVs diretamente nas Configurações ou pela barra Detetar & Ligar.
+Temas e Cores (PC & Mobile): Seletor de 6 cores de destaque (ou cor personalizada) e 3 fundos (Noite, AMOLED e Claro), guardados automaticamente no navegador (`localStorage`).
+Biblioteca Local & Upload: Envio de vídeos, músicas e imagens do PC ou telemóvel diretamente para a TV via DLNA.
+Extras com Ferramentas Opcionais:
+Transcoding ao vivo e legendas (`.srt`/`.vtt`/`.ass`) com FFmpeg.
+Download e transmissão direta do YouTube com yt-dlp.
+Avisos visuais em imagem PNG para TVs só DLNA com Pillow.
+Playlist, Histórico, Retomar Reprodução, Sleep Timer e Cenas (Noite, Cinema, Fundo).
+Espelhamento do ecrã do PC (Windows + FFmpeg).
+PWA Instalável: Pode ser adicionado ao ecrã inicial do telemóvel como aplicação.
+---
+🛠️ Requisitos
+Python 3.9+ (funciona apenas com a biblioteca padrão)
+Opcionais:
+`ffmpeg` (transcoding, legendas e espelhamento de ecrã do PC)
+`yt-dlp` (extração/download de vídeos do YouTube)
+`Pillow` (`pip install pillow` — renderização de texto nos avisos visuais DLNA)
+---
+🚀 Como Executar no Windows (PC)
+Abre o terminal na pasta do projeto.
+Inicia o servidor:
+```cmd
    python server.py
    ```
-3. Abra no navegador do PC: `http://localhost:8765`
-4. Digite o IP da sua TV na barra do topo e clique em **Detetar & Ligar**.
-5. *(Telemóvel)* Abra o endereço de rede mostrado na aba **Config** (`http://<IP-DO-PC>:8765`):
-   - **Android (Chrome):** toque em **Instalar** (ou `⋮` → *Adicionar ao ecrã inicial*).
-   - **iPhone (Safari):** toque em **Partilhar** → *Adicionar ao ecrã principal*.
-
-## Estrutura do projeto
-```text
-├── server.py               # Servidor HTTP, API REST, perfis e streaming Range/DLNA
-├── tv_drivers.py           # Deteção automática por IP e drivers multi-marca
-├── webos_client.py         # Cliente WebSocket (ws/wss) + LG webOS SSAP + Wake-on-LAN
-├── dlna_client.py          # Descoberta SSDP e cliente SOAP AVTransport/DLNA
-├── tv_config.example.json  # Modelo de configuração (sem segredos)
-├── start.bat               # Atalho de arranque para Windows
-├── media/                  # Pasta local para ficheiros enviados (ignorada no Git)
-└── static/                 # Interface web + PWA (HTML, CSS, JS, manifest, sw, ícones)
-```
-
-## 📸 Computador
-
-<p align="center">
-  <img src="5.png" width="700" alt="Interface Desktop" />
-</p>
-<p align="center">
-  <img src="4.png" width="700" alt="Interface Desktop" />
-</p>
-<p align="center">
-  <img src="3.png" width="700" alt="Interface Desktop" />
-</p>
-<p align="center">
-  <img src="2.png" width="700" alt="Interface Desktop" />
-</p>
-<p align="center">
-  <img src="1.png" width="700" alt="Interface Desktop" />
-</p>
-
-## 📸 Telemóvel 
-
-https://github.com/user-attachments/assets/683efdc1-bac4-4b61-b785-c4f4e9440ee4
-
-
-## Licença
-MIT
+Acede no navegador:
+PC: `http://localhost:8765`
+Telemóvel (mesmo Wi-Fi): `http://<IP-DO-PC>:8765`
+> **Dica:** Podes passar uma porta personalizada com `python server.py --port 8080` ou correr em modo silencioso com `--quiet`.
+---
+📱 Como Executar no Android (Termux)
+Podes correr o servidor diretamente no telemóvel sem depender do PC:
+Instala o Termux (recomendado via F-Droid).
+Instala as dependências:
+```bash
+   pkg update && pkg upgrade -y
+   pkg install python ffmpeg -y
+   pip install yt-dlp
+   ```
+Copia a pasta do projeto para o Termux e inicia o servidor:
+```bash
+   termux-setup-storage
+   cp -r ~/storage/downloads/NOME_DA_PASTA ~/tv-remote
+   cd ~/tv-remote
+   python server.py
+   ```
+Abre `http://localhost:8765` no navegador do telemóvel.
+---
+⚙️ Configuração Inicial (Sem TV Padrão)
+Ao iniciar pela primeira vez, não existe nenhuma TV configurada:
+Abre a interface web.
+Usa o campo Detetar & Ligar no topo com o IP da TV ou vai à aba Config, preenche IP, Nome e Protocolo e clica em Guardar.
+As configurações ficam guardadas localmente em `tv_config.json`.
+---
+📂 Estrutura Principal
+`server.py` — Servidor HTTP multi-thread (`ThreadingHTTPServer`), API REST, DLNA, ARP e gestão de perfis.
+`static/index.html` — Interface Web/PWA com seletor de temas (Noite, AMOLED, Claro) e modo Só DLNA.
+`dlna_client.py` — Descoberta SSDP e controlo DLNA (AVTransport).
+`tv_drivers.py` — Drivers multi-marca para controlo remoto via IP.
+`screen_cast.py` — Captura e streaming do ecrã do PC via FFmpeg.
+`media/` — Pasta da biblioteca local e uploads.
+`tv_config.json` — Perfis das TVs guardados localmente.
