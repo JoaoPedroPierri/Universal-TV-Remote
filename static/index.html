@@ -69,6 +69,66 @@
     }
     .tab-ico { display: inline-flex; align-items: center; justify-content: center; }
     .tab-ico svg { width: 18px; height: 18px; }
+  
+    /* ===== TEMAS DE FUNDO (PC / Web): Noite, AMOLED e Claro ===== */
+    :root, [data-theme="night"] {
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --surface-hover: #283548;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+    [data-theme="amoled"] {
+      --bg: #000000;
+      --surface: #0f172a;
+      --surface-hover: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-hover: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.12);
+    }
+    body {
+      background: var(--bg) !important;
+      color: var(--text) !important;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .card, .topbar, .tabs {
+      background-color: var(--surface) !important;
+      border-color: var(--border) !important;
+      color: var(--text) !important;
+    }
+    .theme-mode-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .theme-mode-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-hover);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .theme-mode-btn.active {
+      background: var(--accent, #e11d48) !important;
+      border-color: var(--accent, #e11d48) !important;
+      color: #ffffff !important;
+    }
+    /* Oculta D-Pad e navegação quando a TV é apenas DLNA */
+    body.dlna-only .dpad-card {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
@@ -449,6 +509,11 @@
             <input id="customColorPicker" type="color" value="#e11d48" aria-label="Escolher cor personalizada" />
             <span class="muted" data-i18n="lbl_custom_color">Cor personalizada</span>
           </div>
+          <div class="theme-mode-row" id="themeModeRow">
+            <button type="button" class="theme-mode-btn" data-theme-mode="night">Noite (Padrão)</button>
+            <button type="button" class="theme-mode-btn" data-theme-mode="amoled">AMOLED</button>
+            <button type="button" class="theme-mode-btn" data-theme-mode="light">Claro</button>
+          </div>
         </div>
 
         <div class="card">
@@ -471,6 +536,36 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
+  <script>
+    (function () {
+      function applyBgTheme(mode) {
+        var m = mode || localStorage.getItem('tv_bg_theme') || 'night';
+        document.documentElement.setAttribute('data-theme', m);
+        localStorage.setItem('tv_bg_theme', m);
+        document.querySelectorAll('#themeModeRow .theme-mode-btn').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.themeMode === m);
+        });
+      }
+      document.addEventListener('DOMContentLoaded', function () {
+        applyBgTheme();
+        document.querySelectorAll('#themeModeRow .theme-mode-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () { applyBgTheme(btn.dataset.themeMode); });
+        });
+        async function syncDlnaOnly() {
+          try {
+            var res = await fetch('/api/status', { cache: 'no-store' });
+            if (!res.ok) return;
+            var data = await res.json();
+            var cfg = data && data.config ? data.config : {};
+            var isDlnaOnly = cfg.dlna_only === true || (Boolean(cfg.dlna_url) && (cfg.protocol === 'unknown' || cfg.protocol === 'dlna_only'));
+            document.body.classList.toggle('dlna-only', isDlnaOnly);
+          } catch (_) {}
+        }
+        syncDlnaOnly();
+        setInterval(syncDlnaOnly, 5000);
+      });
+    })();
+  </script>
   <script src="/app.js" defer></script>
 </body>
 </html>
